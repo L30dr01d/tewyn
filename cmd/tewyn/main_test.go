@@ -270,7 +270,7 @@ func (failDownload) Download(context.Context, string, string, string, string) er
 
 func TestVersionAndHelp(t *testing.T) {
 	help := "" +
-		"tewyn 1.0.0\n" +
+		"tewyn 1.1.0\n" +
 		"usage: tewyn [--add-skills <url>|-u|-v|-h]\n" +
 		"\n" +
 		"  tewyn                         open the project TUI\n" +
@@ -285,8 +285,8 @@ func TestVersionAndHelp(t *testing.T) {
 		out  string
 		err  string
 	}{
-		{[]string{"-v"}, 0, "tewyn 1.0.0\n", ""},
-		{[]string{"--version"}, 0, "tewyn 1.0.0\n", ""},
+		{[]string{"-v"}, 0, "tewyn 1.0.1\n", ""},
+		{[]string{"--version"}, 0, "tewyn 1.0.1\n", ""},
 		{[]string{"-h"}, 0, help, ""},
 		{[]string{"--help"}, 0, help, ""},
 		{[]string{"-v", "-h"}, 2, "", usage},

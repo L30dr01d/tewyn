@@ -35,7 +35,7 @@ func LoadModel(projectDir string, getenv func(string) string) (Model, error) {
 }
 
 // Run handles keys until Quit. A skill download and an agent link can run at the same time.
-func Run(ctx context.Context, m Model, keys <-chan Key, onSkills func(context.Context, project.Selection, func(string)) error, onAgents func(map[string]bool) error) Model {
+func Run(ctx context.Context, m Model, keys <-chan Key, onSkills func(context.Context, project.Selection, func(string)) error, onAgents func(map[string]bool) ([]string, error)) Model {
 	for k := range keys {
 		m.Handle(k)
 		if m.Quit() {
@@ -62,7 +62,7 @@ func Run(ctx context.Context, m Model, keys <-chan Key, onSkills func(context.Co
 	return m
 }
 
-func (m Model) skills(ctx context.Context, keys <-chan Key, onSkills func(context.Context, project.Selection, func(string)) error, onAgents func(map[string]bool) error) (Model, bool) {
+func (m Model) skills(ctx context.Context, keys <-chan Key, onSkills func(context.Context, project.Selection, func(string)) error, onAgents func(map[string]bool) ([]string, error)) (Model, bool) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	sel := m.Selection()
@@ -134,21 +134,10 @@ func (m Model) applied(err error) Model {
 	return n
 }
 
-func (m Model) appliedAgents(err error) Model {
+func (m Model) appliedAgents(changes []string, err error) Model {
 	if err != nil {
-		m.agentNote = err.Error()
-		return m
+		changes = append(changes, err.Error())
 	}
-	var names []string
-	for _, l := range agents.Links() {
-		if m.want[l.Name] {
-			names = append(names, l.Name)
-		}
-	}
-	if len(names) == 0 {
-		m.agentNote = "unlinked"
-		return m
-	}
-	m.agentNote = "linked " + strings.Join(names, ", ")
+	m.agentNote = strings.Join(changes, "\n")
 	return m
 }

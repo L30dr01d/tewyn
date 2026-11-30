@@ -15,7 +15,7 @@ import (
 	"tewyn/internal/update"
 )
 
-const version = "1.0.0"
+const version = "1.1.0"
 
 var helpText = "tewyn " + version + "\n" +
 	"usage: tewyn [--add-skills <url>|-u|-v|-h]\n" +
@@ -62,7 +62,7 @@ func Main(args []string, projectDir string, stdout, stderr io.Writer, getenv fun
 			}
 			_, err = project.ApplyNotify(ctx, projectDir, library.SkillsDir(path), sel, progress)
 			return err
-		}, func(want map[string]bool) error {
+		}, func(want map[string]bool) ([]string, error) {
 			return agents.Apply(projectDir, want)
 		})
 		if err != nil {

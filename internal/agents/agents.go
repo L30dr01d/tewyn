@@ -59,34 +59,40 @@ func State(projectDir string) (map[string]bool, error) {
 }
 
 // Apply creates or removes agent skill symlinks. A missing want key is unchecked.
-func Apply(projectDir string, want map[string]bool) error {
+func Apply(projectDir string, want map[string]bool) ([]string, error) {
+	var changes []string
 	var err error
 	for _, l := range Links() {
-		err = errors.Join(err, applyLink(projectDir, l, want[l.Name]))
+		change, linkErr := applyLink(projectDir, l, want[l.Name])
+		if linkErr != nil {
+			err = errors.Join(err, linkErr)
+		} else if change != "" {
+			changes = append(changes, change+" "+l.Name)
+		}
 	}
-	return err
+	return changes, err
 }
 
-func applyLink(projectDir string, l Link, want bool) error {
+func applyLink(projectDir string, l Link, want bool) (string, error) {
 	path := filepath.Join(projectDir, l.Rel)
 	got, err := os.Readlink(path)
 	if err == nil && got == linkTarget {
 		if want {
-			return nil
+			return "", nil
 		}
-		return os.Remove(path)
+		return "unlinked", os.Remove(path)
 	}
 	if os.IsNotExist(err) {
 		if !want {
-			return nil
+			return "", nil
 		}
 		if err = os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			return err
+			return "", err
 		}
-		return os.Symlink(linkTarget, path)
+		return "linked", os.Symlink(linkTarget, path)
 	}
 	if _, statErr := os.Lstat(path); err != nil && statErr != nil {
-		return err
+		return "", err
 	}
-	return LinkError{Agent: l.Name, Rel: l.Rel}
+	return "", LinkError{Agent: l.Name, Rel: l.Rel}
 }

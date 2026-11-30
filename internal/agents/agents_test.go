@@ -32,7 +32,7 @@ func TestLinksListsAgentsAlphabetically(t *testing.T) {
 
 func TestApplyLinksOpenCodeCrushAndPi(t *testing.T) {
 	dir := t.TempDir()
-	if err := agents.Apply(dir, map[string]bool{"OpenCode": true, "Crush": true, "Pi": true, "Grok Build": true}); err != nil {
+	if _, err := agents.Apply(dir, map[string]bool{"OpenCode": true, "Crush": true, "Pi": true, "Grok Build": true}); err != nil {
 		t.Fatal(err)
 	}
 	for _, rel := range []string{".opencode/skills", ".crush/skills", ".pi/skills", ".grok/skills"} {
@@ -45,7 +45,7 @@ func TestApplyLinksOpenCodeCrushAndPi(t *testing.T) {
 
 func TestApplyCreatesRelativeSymlink(t *testing.T) {
 	dir := t.TempDir()
-	if err := agents.Apply(dir, map[string]bool{"Claude": true, "Cursor": false, "Codex / Goose": true}); err != nil {
+	if _, err := agents.Apply(dir, map[string]bool{"Claude": true, "Cursor": false, "Codex / Goose": true}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.Readlink(filepath.Join(dir, ".claude", "skills"))
@@ -56,7 +56,7 @@ func TestApplyCreatesRelativeSymlink(t *testing.T) {
 	if err != nil || !state["Claude"] || state["Cursor"] || !state["Codex / Goose"] {
 		t.Fatal(state, err)
 	}
-	if err := agents.Apply(dir, map[string]bool{"Claude": false}); err != nil {
+	if _, err := agents.Apply(dir, map[string]bool{"Claude": false}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, ".claude", "skills")); !os.IsNotExist(err) {
@@ -79,7 +79,7 @@ func TestRealDirectoryIsLeftAlone(t *testing.T) {
 	if err := os.Symlink("/somewhere/else", filepath.Join(dir, ".cursor", "skills")); err != nil {
 		t.Fatal(err)
 	}
-	err := agents.Apply(dir, map[string]bool{"Claude": true, "Cursor": false, "Codex / Goose": true})
+	_, err := agents.Apply(dir, map[string]bool{"Claude": true, "Cursor": false, "Codex / Goose": true})
 	var linkErr agents.LinkError
 	if !errors.As(err, &linkErr) || linkErr.Agent != "Claude" {
 		t.Fatal(err)

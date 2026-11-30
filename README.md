@@ -7,7 +7,7 @@ Tewyn keeps a personal library of agent skills and pins a chosen set into one pr
   For example, `tewyn --add-skills https://github.com/obra/superpowers/tree/main/skills` downloads superpowers skills.
 - `tewyn` in a project to open the TUI to add skills and symlinks for agents in current folder.
 - `tewyn -u` updates the project's skills in `~/.config/tewyn/skills`, then copies them into the project.
-- `tewyn -v` or `tewyn --version` prints `tewyn 1.0.0`.
+- `tewyn -v` or `tewyn --version` prints version.
 - `tewyn -h` or `tewyn --help` prints the command menu.
 
 ## Configs

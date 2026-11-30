@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"tewyn/internal/agents"
 	"tewyn/internal/library"
 	"tewyn/internal/project"
 	"tewyn/internal/tui"
@@ -31,7 +32,7 @@ func TestQuitCancelsDownload(t *testing.T) {
 			<-ctx.Done()
 			close(canceled)
 			return ctx.Err()
-		}, func(map[string]bool) error { return nil })
+		}, func(map[string]bool) ([]string, error) { return nil, nil })
 		close(done)
 	}()
 	select {
@@ -187,12 +188,12 @@ func TestAgentLinkDuringDownload(t *testing.T) {
 		done <- tui.Run(context.Background(), m, keys, func(ctx context.Context, _ project.Selection, _ func(string)) error {
 			<-ctx.Done()
 			return ctx.Err()
-		}, func(want map[string]bool) error {
+		}, func(want map[string]bool) ([]string, error) {
 			if !want["Claude"] {
 				t.Errorf("Claude unchecked")
 			}
 			close(linked)
-			return nil
+			return []string{"linked Claude"}, nil
 		})
 	}()
 	keys <- tui.KeyA
@@ -214,5 +215,24 @@ func TestAgentLinkDuringDownload(t *testing.T) {
 	}
 	if !strings.Contains(got.View(), "linked Claude\n") {
 		t.Fatal(got.View())
+	}
+}
+
+func TestApplyShowsEachAgentChange(t *testing.T) {
+	dir := t.TempDir()
+	initial := map[string]bool{"Claude": true, "Pi": true}
+	if _, err := agents.Apply(dir, initial); err != nil {
+		t.Fatal(err)
+	}
+	keys := make(chan tui.Key, 5)
+	for _, key := range []tui.Key{tui.KeyTab, tui.KeySpace, tui.KeyDown, tui.KeySpace, tui.KeyA} {
+		keys <- key
+	}
+	close(keys)
+	m := tui.Run(context.Background(), tui.New(library.Library{}, nil, initial), keys, nil, func(want map[string]bool) ([]string, error) {
+		return agents.Apply(dir, want)
+	})
+	if view := m.View(); !strings.Contains(view, "unlinked Claude\nlinked Codex / Goose\n") || strings.Contains(view, "linked Pi") {
+		t.Fatal(view)
 	}
 }

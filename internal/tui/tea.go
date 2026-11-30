@@ -2,13 +2,14 @@ package tui
 
 import (
 	"context"
+	"maps"
 	"tewyn/internal/project"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
 
 // Start runs the Bubble Tea loop, mapping keys onto Key and calling Model.Handle.
-func Start(m Model, onSkills func(context.Context, project.Selection, func(string)) error, onAgents func(map[string]bool) error) error {
+func Start(m Model, onSkills func(context.Context, project.Selection, func(string)) error, onAgents func(map[string]bool) ([]string, error)) error {
 	u := &ui{m: m, onSkills: onSkills, onAgents: onAgents}
 	p := tea.NewProgram(u, tea.WithAltScreen())
 	u.send = p.Send
@@ -19,7 +20,7 @@ func Start(m Model, onSkills func(context.Context, project.Selection, func(strin
 type ui struct {
 	m          Model
 	onSkills   func(context.Context, project.Selection, func(string)) error
-	onAgents   func(map[string]bool) error
+	onAgents   func(map[string]bool) ([]string, error)
 	cancel     context.CancelFunc
 	skillsBusy bool
 	agentsBusy bool
@@ -58,13 +59,14 @@ func (u *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return u, nil
 			}
 			u.agentsBusy = true
-			want := u.m.AgentWant()
+			want := maps.Clone(u.m.AgentWant())
 			return u, func() tea.Msg {
+				var changes []string
 				var err error
 				if u.onAgents != nil {
-					err = u.onAgents(want)
+					changes, err = u.onAgents(want)
 				}
-				return appliedMsg{kind: "agents", err: err}
+				return appliedMsg{kind: "agents", changes: changes, err: err}
 			}
 		}
 		if u.skillsBusy {
@@ -91,7 +93,7 @@ func (u *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case appliedMsg:
 		if msg.kind == "agents" {
 			u.agentsBusy = false
-			u.m = u.m.appliedAgents(msg.err)
+			u.m = u.m.appliedAgents(msg.changes, msg.err)
 		} else {
 			u.skillsBusy = false
 			u.stop()
@@ -115,8 +117,9 @@ func (u *ui) stop() {
 type progressMsg struct{ name string }
 
 type appliedMsg struct {
-	kind string
-	err  error
+	changes []string
+	kind    string
+	err     error
 }
 
 func teaKey(msg tea.KeyMsg) (Key, bool) {

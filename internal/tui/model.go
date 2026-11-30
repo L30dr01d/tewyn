@@ -320,7 +320,7 @@ func (m Model) viewAgents() string {
 		footer = append(footer, p)
 	}
 	if m.agentNote != "" {
-		footer = append(footer, m.agentNote)
+		footer = append(footer, strings.Split(m.agentNote, "\n")...)
 	}
 	footer = append(footer, agentKeys)
 	return fit(m.height, "symlinks", body, footer, m.acur)
